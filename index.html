@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="tr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Portfolyo | Ana Ekran</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&display=swap');
+
+        body,
+        html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            font-family: 'Outfit', sans-serif;
+            background: linear-gradient(135deg, #d2b48c 0%, #e6c2a5 50%, #cd853f 100%);
+            background-size: 200% 200%;
+            animation: gradientBG 10s ease infinite;
+            overflow-x: hidden;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            color: #333;
+        }
+
+        @keyframes gradientBG {
+            0% {
+                background-position: 0% 50%;
+            }
+
+            50% {
+                background-position: 100% 50%;
+            }
+
+            100% {
+                background-position: 0% 50%;
+            }
+        }
+
+        .container {
+            position: relative;
+            z-index: 10;
+            max-width: 800px;
+            width: 90%;
+            margin-top: 80px;
+            margin-bottom: 50px;
+            padding: 50px;
+            background: rgba(255, 255, 255, 0.4);
+            border-radius: 30px;
+            box-shadow: 0 8px 32px 0 rgba(139, 69, 19, 0.3);
+            backdrop-filter: blur(15px);
+            -webkit-backdrop-filter: blur(15px);
+            border: 1px solid rgba(255, 255, 255, 0.6);
+            text-align: center;
+            animation: fadeIn 1.2s ease-out;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .profile-pic {
+            width: 180px;
+            height: 180px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 5px solid #fff;
+            box-shadow: 0 0 25px rgba(139, 69, 19, 0.4);
+            margin: -110px auto 20px;
+            /* Pull it to top center overlapping border */
+            transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275), box-shadow 0.4s ease;
+            position: relative;
+            display: block;
+            background-color: #fff;
+        }
+
+        .profile-pic:hover {
+            transform: scale(1.1) rotate(5deg);
+            box-shadow: 0 0 40px rgba(139, 69, 19, 0.8);
+        }
+
+        h1 {
+            font-size: 3.5em;
+            margin: 0 0 15px;
+            color: #5c4033;
+            text-shadow: 2px 2px 5px rgba(255, 255, 255, 0.7);
+            font-weight: 800;
+        }
+
+        p {
+            font-size: 1.3em;
+            color: #444;
+            margin-bottom: 40px;
+            line-height: 1.6;
+            font-weight: 300;
+        }
+
+        .button-grid {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            margin-top: 20px;
+            flex-wrap: wrap;
+        }
+
+        a.button {
+            font-family: inherit;
+            display: inline-flex;
+            justify-content: center;
+            align-items: center;
+            text-decoration: none;
+            padding: 18px 30px;
+            font-size: 1.2em;
+            font-weight: 600;
+            color: #fff;
+            background: linear-gradient(45deg, #a0522d 0%, #d2b48c 100%);
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            box-shadow: 0 5px 20px rgba(160, 82, 45, 0.5);
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+            min-width: 160px;
+        }
+
+        a.button::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.4), transparent);
+            transition: left 0.5s ease;
+        }
+
+        a.button:hover::before {
+            left: 100%;
+        }
+
+        a.button:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 30px rgba(160, 82, 45, 0.7);
+            background: linear-gradient(45deg, #d2b48c 0%, #a0522d 100%);
+        }
+
+        .zero-gravity-link {
+            display: inline-block;
+            margin-top: 40px;
+            margin-bottom: 10px;
+            font-size: 1.5em;
+            font-weight: 800;
+            color: #8b4513;
+            text-decoration: none;
+            padding: 10px 20px;
+            border-radius: 15px;
+            background: rgba(255, 255, 255, 0.3);
+            border: 2px dashed #8b4513;
+            transition: all 0.3s;
+        }
+
+        .zero-gravity-link:hover {
+            color: #fff;
+            background: #8b4513;
+            border-style: solid;
+            transform: scale(1.05);
+            box-shadow: 0 5px 15px rgba(139, 69, 19, 0.4);
+        }
+
+        .gallery {
+            display: none;
+            /* Hide by default */
+            justify-content: center;
+            gap: 20px;
+            margin-top: 40px;
+            flex-wrap: wrap;
+            animation: fadeIn 0.8s ease-out;
+        }
+
+        .gallery h2 {
+            width: 100%;
+            color: #5c4033;
+            font-size: 2em;
+            margin-bottom: 10px;
+            text-shadow: 1px 1px 3px rgba(255, 255, 255, 0.5);
+        }
+
+        .gallery img {
+            width: 45%;
+            min-width: 280px;
+            height: auto;
+            border-radius: 15px;
+            box-shadow: 0 5px 15px rgba(139, 69, 19, 0.4);
+            border: 3px solid rgba(255, 255, 255, 0.6);
+            transition: transform 0.3s ease;
+        }
+
+        .gallery img:hover {
+            transform: scale(1.05);
+        }
+
+        /* Mouse effect canvas */
+        #cursorCanvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            pointer-events: none;
+            z-index: 1;
+        }
+    </style>
+</head>
+
+<body>
+
+    <canvas id="cursorCanvas"></canvas>
+
+    <div class="container">
+        <img src="depo/image.png" onerror="this.onerror=null; this.src='Ekran%20Resmi%202026-03-31%2010.27.50.png';"
+            alt="Profil Resmi" class="profile-pic">
+
+        <h1>Portfolyoma Hoş Geldiniz</h1>
+        <p>Aşağıdaki bağlantıları kullanarak projelerimi inceleyebilirsiniz. Fareyi gezdirdiğinizde oluşan özel
+            efektlerin tadını çıkarın!</p>
+
+        <div class="button-grid">
+            <a href="renk.html" class="button">Renk.html</a>
+            <a href="javascript:void(0)" onclick="toggleGallery()" class="button" id="toggle-btn">Grafikler'i Göster</a>
+            <a href="grafikler.py" class="button">Grafikler.py (Kod)</a>
+        </div>
+
+        <div class="gallery" id="grafik-bolumu">
+            <h2>Grafikler</h2>
+            <img src="histogram_can_egrisi.png" alt="Histogram ve Çan Eğrisi">
+            <img src="iliski.png" alt="Çalışma ve Puan İlişkisi">
+        </div>
+
+        <br>
+        <a href="ZeroGravityGoogle.html" class="zero-gravity-link">🚀 Zero Gravity Google Uygulaması</a>
+    </div>
+
+    <script>
+        // Toggle gallery display
+        function toggleGallery() {
+            const gallery = document.getElementById('grafik-bolumu');
+            const btn = document.getElementById('toggle-btn');
+            if (gallery.style.display === 'none' || gallery.style.display === '') {
+                gallery.style.display = 'flex';
+                btn.textContent = "Grafikler'i Gizle";
+                setTimeout(() => {
+                    gallery.scrollIntoView({ behavior: 'smooth' });
+                }, 100);
+            } else {
+                gallery.style.display = 'none';
+                btn.textContent = "Grafikler'i Göster";
+            }
+        }
+
+        // Mouse trail effect (sparkling particles)
+        const canvas = document.getElementById('cursorCanvas');
+        const ctx = canvas.getContext('2d');
+
+        let width, height;
+        let particles = [];
+
+        function resize() {
+            width = canvas.width = window.innerWidth;
+            height = canvas.height = window.innerHeight;
+        }
+
+        window.addEventListener('resize', resize);
+        resize();
+
+        const mouse = { x: width / 2, y: height / 2 };
+
+        window.addEventListener('mousemove', (e) => {
+            mouse.x = e.clientX;
+            mouse.y = e.clientY;
+
+            // Generate particles on mouse move
+            for (let i = 0; i < 4; i++) {
+                particles.push(new Particle(mouse.x, mouse.y));
+            }
+        });
+
+        class Particle {
+            constructor(x, y) {
+                this.x = x + (Math.random() - 0.5) * 25;
+                this.y = y + (Math.random() - 0.5) * 25;
+                this.size = Math.random() * 6 + 2;
+                this.speedX = (Math.random() - 0.5) * 2;
+                this.speedY = (Math.random() - 0.5) * 2 - 1.5; // Slight upward float
+                // Different shades of brown
+                const colors = ['#8b4513', '#a0522d', '#cd853f', '#d2b48c', '#deb887', '#fff'];
+                this.color = colors[Math.floor(Math.random() * colors.length)];
+                this.life = 1;
+                this.decay = Math.random() * 0.02 + 0.01;
+            }
+
+            update() {
+                this.x += this.speedX;
+                this.y += this.speedY;
+                this.life -= this.decay;
+                this.size *= 0.95;
+            }
+
+            draw() {
+                ctx.globalAlpha = Math.max(0, this.life);
+                ctx.fillStyle = this.color;
+
+                // Draw sparkles
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Add tiny glow
+                ctx.shadowBlur = 10;
+                ctx.shadowColor = this.color;
+
+                ctx.globalAlpha = 1;
+                ctx.shadowBlur = 0; // Reset shadow
+            }
+        }
+
+        function animate() {
+            ctx.clearRect(0, 0, width, height);
+
+            for (let i = 0; i < particles.length; i++) {
+                particles[i].update();
+                particles[i].draw();
+
+                if (particles[i].life <= 0 || particles[i].size <= 0.1) {
+                    particles.splice(i, 1);
+                    i--;
+                }
+            }
+
+            requestAnimationFrame(animate);
+        }
+
+        animate();
+    </script>
+</body>
+
+</html>

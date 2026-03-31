@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Zero Gravity Google</title>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Product+Sans:wght@400;700&family=Roboto:wght@400;500&display=swap"
+        rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #202124;
+            --google-blue: #4285F4;
+            --google-red: #EA4335;
+            --google-yellow: #FBBC05;
+            --google-green: #34A853;
+            --safe-glow: rgba(52, 168, 83, 0.4);
+        }
+
+        body,
+        html {
+            margin: 0;
+            padding: 0;
+            width: 100vw;
+            height: 100vh;
+            background-color: var(--bg-color);
+            overflow: hidden;
+            font-family: 'Roboto', sans-serif;
+            color: white;
+            user-select: none;
+        }
+
+        /* UI Overlay */
+        .ui-container {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            z-index: 100;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            pointer-events: none;
+        }
+
+        .score-display,
+        .level-display,
+        .timer-display {
+            font-size: 24px;
+            font-weight: 500;
+            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
+            background: rgba(0, 0, 0, 0.4);
+            padding: 10px 20px;
+            border-radius: 8px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        #timerVal {
+            color: var(--google-blue);
+            font-weight: bold;
+        }
+
+        #scoreVal {
+            color: var(--google-green);
+            font-weight: bold;
+        }
+
+        #levelVal {
+            color: var(--google-yellow);
+            font-weight: bold;
+        }
+
+        .storm-warning {
+            color: var(--google-red);
+            font-weight: bold;
+            font-size: 20px;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+            text-shadow: 0 0 10px rgba(234, 67, 53, 0.8);
+        }
+
+        .storm-warning.active {
+            opacity: 1;
+            animation: pulse 0.5s infinite alternate;
+        }
+
+        @keyframes pulse {
+            0% {
+                transform: scale(1);
+            }
+
+            100% {
+                transform: scale(1.05);
+            }
+        }
+
+        /* Safe Zone */
+        .safe-zone {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 600px;
+            height: 600px;
+            margin-left: -300px;
+            margin-top: -300px;
+            border-radius: 50%;
+            border: 4px dashed var(--google-green);
+            box-shadow: 0 0 50px var(--safe-glow), inset 0 0 30px var(--safe-glow);
+            pointer-events: none;
+            z-index: 1;
+            animation: rotateZone 20s linear infinite;
+        }
+
+        @keyframes rotateZone {
+            0% {
+                transform: rotate(0deg);
+            }
+
+            100% {
+                transform: rotate(360deg);
+            }
+        }
+
+        /* Entities Base */
+        #entities {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 10;
+            pointer-events: none;
+            /* Let Matter JS canvas handle mouse events */
+        }
+
+        .entity {
+            position: absolute;
+            top: 0;
+            left: 0;
+            will-change: transform;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            /* Important for MatterJS bodies positioning map */
+            transform-origin: center center;
+            transition: filter 0.2s ease, box-shadow 0.2s ease, color 0.2s ease;
+        }
+
+        /* Safe State (Green highlight) */
+        .entity.safe {
+            filter: brightness(1.2) drop-shadow(0 0 15px var(--google-green)) hue-rotate(90deg) !important;
+            border-color: var(--google-green) !important;
+        }
+
+        /* Google Logo Letters */
+        .logo-letter {
+            font-family: 'Product Sans', sans-serif;
+            font-size: 100px;
+            font-weight: 700;
+            width: 70px;
+            height: 100px;
+            text-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
+        }
+
+        .logo-letter.blue {
+            color: var(--google-blue);
+        }
+
+        .logo-letter.red {
+            color: var(--google-red);
+        }
+
+        .logo-letter.yellow {
+            color: var(--google-yellow);
+        }
+
+        .logo-letter.green {
+            color: var(--google-green);
+        }
+
+        /* Search Bar */
+        .search-bar {
+            width: 500px;
+            height: 50px;
+            background: rgba(255, 255, 255, 0.9);
+            border-radius: 25px;
+            color: rgba(0, 0, 0, 0.6);
+            font-size: 18px;
+            padding: 0 20px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+            display: flex;
+            align-items: center;
+            justify-content: flex-start;
+            gap: 15px;
+        }
+
+        .search-icon {
+            width: 24px;
+            height: 24px;
+            fill: #9aa0a6;
+        }
+
+        /* Buttons */
+        .btn {
+            background: #303134;
+            color: #e8eaed;
+            height: 40px;
+            padding: 0 20px;
+            border: 1px solid #3c4043;
+            border-radius: 4px;
+            font-size: 14px;
+            font-family: 'Roboto', sans-serif;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+            /* Set fixed width for physics calculation */
+            width: 150px;
+            text-align: center;
+        }
+
+        /* Hidden Physics Canvas */
+        #canvas-container {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 20;
+        }
+
+        #canvas-container canvas {
+            /* Make canvas fully transparent but capture all mouse events */
+            opacity: 0;
+            width: 100%;
+            height: 100%;
+        }
+
+        /* Game Over Screen */
+        .game-over {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(32, 33, 36, 0.95);
+            padding: 40px;
+            border-radius: 12px;
+            border: 2px solid var(--google-green);
+            text-align: center;
+            z-index: 200;
+            box-shadow: 0 0 40px var(--safe-glow);
+            display: none;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .game-over.active {
+            display: flex;
+        }
+
+        .game-over h1 {
+            color: var(--google-blue);
+            margin-top: 0;
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- UI Overlay -->
+    <div class="ui-container">
+        <div class="timer-display">Süre: <span id="timerVal">30.0</span>s</div>
+        <div class="score-display">Puan: <span id="scoreVal">0</span></div>
+        <div class="level-display">Seviye: <span id="levelVal">1</span></div>
+        <div class="storm-warning" id="stormWarning">⚠️ YERÇEKİMİ FIRTINASI ⚠️</div>
+    </div>
+
+    <!-- Safe Zone Background -->
+    <div class="safe-zone" id="safeZone"></div>
+
+    <!-- Physics Entities -->
+    <div id="entities">
+        <!-- Google Logo Letters -->
+        <div class="entity logo-letter blue" id="G">G</div>
+        <div class="entity logo-letter red" id="o1">o</div>
+        <div class="entity logo-letter yellow" id="o2">o</div>
+        <div class="entity logo-letter blue" id="g">g</div>
+        <div class="entity logo-letter green" id="l">l</div>
+        <div class="entity logo-letter red" id="e">e</div>
+    </div>
+
+    <!-- Game Over Screen -->
+    <div class="game-over" id="gameOverScreen">
+        <h1 id="resultTitle">Tebrikler!</h1>
+        <p id="resultText">Tüm nesneleri güvenli bölgeye topladın.</p>
+        <p><strong>Kalan Süre: <span id="finalScore">0.0</span>s</strong></p>
+        <button onclick="location.reload()" class="btn" style="margin-top: 20px;">Tekrar Oyna</button>
+    </div>
+
+    <!-- Matter JS specific canvas is unneeded for visual but helps with mouse dragging -->
+    <div id="canvas-container"></div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/matter-js/0.19.0/matter.min.js"></script>
+    <script>
+        const Engine = Matter.Engine,
+            Render = Matter.Render,
+            Runner = Matter.Runner,
+            Bodies = Matter.Bodies,
+            Composite = Matter.Composite,
+            Mouse = Matter.Mouse,
+            MouseConstraint = Matter.MouseConstraint;
+
+        // Base game config
+        let score = 0;
+        let level = 1;
+        let isGameOver = false;
+        let timeLeft = 30.0;
+        let safeZoneRadius = 300; // Matches css 600px width/height
+        const safeZoneEl = document.getElementById('safeZone');
+        let engine, render, runner, world;
+        const DOMEntities = Array.from(document.querySelectorAll('.entity'));
+        const bodies = [];
+
+        // Initialize Physics Environment
+        function initGame() {
+            engine = Engine.create();
+            world = engine.world;
+            engine.gravity.y = 0.2; // Start with gentle gravity downwards
+
+            // Render for interacting via Mouse
+            const container = document.getElementById('canvas-container');
+            render = Render.create({
+                element: container,
+                engine: engine,
+                options: {
+                    width: window.innerWidth,
+                    height: window.innerHeight,
+                    wireframes: false, // Must be false for mouse interaction precision visually
+                    background: 'transparent'
+                }
+            });
+
+            // Create World Bounds (Walls)
+            const wallOptions = { isStatic: true, restitution: 0.8 };
+            const w = window.innerWidth;
+            const h = window.innerHeight;
+            const thickness = 100;
+            const walls = [
+                Bodies.rectangle(w / 2, -thickness / 2, w * 2, thickness, wallOptions), // Top
+                Bodies.rectangle(w / 2, h + thickness / 2, w * 2, thickness, wallOptions), // Bottom
+                Bodies.rectangle(-thickness / 2, h / 2, thickness, h * 2, wallOptions), // Left
+                Bodies.rectangle(w + thickness / 2, h / 2, thickness, h * 2, wallOptions) // Right
+            ];
+            Composite.add(world, walls);
+
+            // Create Physics Bodies for DOM Elements
+            // Group for avoiding collisions between letters
+            const noCollideGroup = Matter.Body.nextGroup(true);
+
+            DOMEntities.forEach((el, index) => {
+                // We set fixed sizes in css or get bounding rects BEFORE adding physics
+                // Since elements have `position: absolute` it's best to read width/height via offset
+                // Wait for next tick so CSS applies
+                const width = el.offsetWidth;
+                const height = el.offsetHeight;
+                let isCircle = el.classList.contains('logo-letter') && ['o1', 'e', 'g'].includes(el.id);
+
+                let x, y;
+                // Spawn far edges to ensure they don't start in the safe zone
+                if (Math.random() < 0.5) {
+                    // Left or Right edge
+                    x = Math.random() < 0.5 ? Math.random() * (w * 0.15) : w * 0.85 + Math.random() * (w * 0.15);
+                    y = Math.random() * h;
+                } else {
+                    // Top or Bottom edge
+                    x = Math.random() * w;
+                    y = Math.random() < 0.5 ? Math.random() * (h * 0.15) : h * 0.85 + Math.random() * (h * 0.15);
+                }
+
+                const options = {
+                    restitution: 0.9, // Very bouncy
+                    frictionAir: 0.005, // Floats well
+                    friction: 0.01,
+                    density: 0.001,
+                    collisionFilter: {
+                        group: noCollideGroup
+                    }
+                };
+
+                if (isCircle) {
+                    body = Bodies.circle(x, y, Math.min(width, height) / 2, options);
+                } else {
+                    // For pill shapes like search bar, we use chamfer for rounded physics
+                    const isPill = el.classList.contains('search-bar');
+                    if (isPill) {
+                        options.chamfer = { radius: height / 2 };
+                    }
+                    body = Bodies.rectangle(x, y, width, height, options);
+                }
+
+                el.body = body;
+                bodies.push(body);
+            });
+
+            Composite.add(world, bodies);
+
+            // Add Mouse Controls
+            const mouse = Mouse.create(render.canvas);
+            const mouseConstraint = MouseConstraint.create(engine, {
+                mouse: mouse,
+                constraint: {
+                    stiffness: 0.2,
+                    render: { visible: false }
+                }
+            });
+            Composite.add(world, mouseConstraint);
+
+            // Keep the renderer mouse in sync with screen layout
+            render.mouse = mouse;
+
+            // Run Engine
+            Render.run(render);
+            runner = Runner.create();
+            Runner.run(runner, engine);
+
+            // Handle Window Resize
+            window.addEventListener('resize', () => {
+                render.canvas.width = window.innerWidth;
+                render.canvas.height = window.innerHeight;
+                // In a true perfect setup, we'd reposition walls, but for this zero-gravity chaos, letting them bounce around the original box or reloading is fine.
+            });
+
+            // Start Timer
+            setInterval(() => {
+                if (!isGameOver) {
+                    timeLeft -= 0.1;
+
+                    // Shrink Safe Zone (300 to 100 over 30 seconds -> ~0.66 per 100ms)
+                    if (safeZoneRadius > 100) {
+                        safeZoneRadius -= (200 / 300); // 200px total change over 300 ticks
+                        safeZoneEl.style.width = (safeZoneRadius * 2) + 'px';
+                        safeZoneEl.style.height = (safeZoneRadius * 2) + 'px';
+                        safeZoneEl.style.marginLeft = -(safeZoneRadius) + 'px';
+                        safeZoneEl.style.marginTop = -(safeZoneRadius) + 'px';
+                    }
+
+                    if (timeLeft <= 0) {
+                        timeLeft = 0;
+                        isGameOver = true;
+                        showGameOver(false);
+                    }
+
+                    document.getElementById('timerVal').innerText = timeLeft.toFixed(1);
+                }
+            }, 100);
+
+            // Start Game Loops
+            requestAnimationFrame(updateLoop);
+        }
+
+        function showGameOver(isWin) {
+            document.getElementById('gameOverScreen').classList.add('active');
+            document.getElementById('finalScore').innerText = timeLeft.toFixed(1);
+
+            if (!isWin) {
+                document.getElementById('resultTitle').innerText = 'Maalesef!';
+                document.getElementById('resultTitle').style.color = 'var(--google-red)';
+                document.getElementById('resultText').innerText = 'Süre doldu, harfleri toplayamadın.';
+            }
+        }
+
+        // Game Data
+        let scoreCounter = 0; // Floating point score accumulator
+
+        function updateLoop() {
+            let objectsInZone = 0;
+            const cx = window.innerWidth / 2;
+            const cy = window.innerHeight / 2;
+
+            DOMEntities.forEach(el => {
+                const body = el.body;
+
+                // Sync DOM element position and rotation
+                const xOffset = el.offsetWidth / 2;
+                const yOffset = el.offsetHeight / 2;
+                el.style.transform = `translate(${body.position.x - xOffset}px, ${body.position.y - yOffset}px) rotate(${body.angle}rad)`;
+
+                // Check Safe Zone distance
+                const dx = body.position.x - cx;
+                const dy = body.position.y - cy;
+                const distance = Math.sqrt(dx * dx + dy * dy);
+
+                if (distance < safeZoneRadius) {
+                    el.classList.add('safe');
+                    objectsInZone++;
+                } else {
+                    el.classList.remove('safe');
+                }
+            });
+
+            // Check Win Condition
+            if (objectsInZone === DOMEntities.length && !isGameOver) {
+                isGameOver = true;
+                showGameOver(true);
+            }
+
+            if (!isGameOver) {
+                // Score Calculation: More objects = exponentially more points
+                if (objectsInZone > 0) {
+                    // e.g. 1 obj = 0.1 pt/frame, 4 objs = 1.6 pts/frame
+                    scoreCounter += (Math.pow(objectsInZone, 1.2) * 0.1);
+                    document.getElementById('scoreVal').innerText = Math.floor(scoreCounter);
+
+                    // Level Up Threshold
+                    const newLevel = Math.floor(scoreCounter / 500) + 1;
+                    if (newLevel > level) {
+                        level = newLevel;
+                        document.getElementById('levelVal').innerText = level;
+                    }
+                }
+            }
+
+            requestAnimationFrame(updateLoop);
+        }
+
+        // System of Chaos: Gravity Storms
+        function triggerStorm() {
+            if (isGameOver) return;
+
+            // Show UI warning
+            const warningUI = document.getElementById('stormWarning');
+            warningUI.classList.add('active');
+            setTimeout(() => warningUI.classList.remove('active'), 2000);
+
+            // Calc Force strength based on Level
+            // Level 1: 0.15, Level 5: 0.35 (slower gravity overall)
+            const forceStr = 0.1 + (level * 0.05);
+
+            // Random Direction
+            const angle = Math.random() * Math.PI * 2;
+            engine.gravity.x = Math.cos(angle) * forceStr;
+            engine.gravity.y = Math.sin(angle) * forceStr;
+
+            // Give bodies a slight random impulse to kickstart friction-less chaos
+            bodies.forEach(b => {
+                Matter.Body.applyForce(b, b.position, {
+                    x: (Math.random() - 0.5) * 0.01 * level,
+                    y: (Math.random() - 0.5) * 0.01 * level
+                });
+            });
+
+            // Schedule Next Storm
+            // Level 1: 4s, Level 5: 1s
+            let nextStormDelay = 4000 - (level * 600);
+            if (nextStormDelay < 1000) nextStormDelay = 1000 + Math.random() * 500; // Cap at 1 sec min with randomness
+
+            setTimeout(triggerStorm, nextStormDelay);
+        }
+
+        // Ensure DOM is loaded
+        window.onload = () => {
+            // Small delay to let fonts and CSS render before grabbing sizes
+            setTimeout(() => {
+                initGame();
+                // Start first storm after 3 seconds
+                setTimeout(triggerStorm, 3000);
+            }, 100);
+        };
+    </script>
+</body>
+
+</html>
