@@ -1,0 +1,1381 @@
+<!DOCTYPE html>
+<html lang="tr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>StreamNet - Film Önerileri</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+/* =========================================
+   VARIABLES & RESET
+   ========================================= */
+:root {
+    --bg-main: #141414;
+    --bg-secondary: #202020;
+    --bg-tertiary: #2b2b2b;
+    --accent: #E50914;
+    --accent-hover: #b8070f;
+    --text-main: #ffffff;
+    --text-muted: #aaaaaa;
+    --star-color: #f5c518;
+    --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.5);
+    --shadow-md: 0 8px 16px rgba(0, 0, 0, 0.6);
+    --shadow-lg: 0 16px 32px rgba(0, 0, 0, 0.8);
+    --radius-sm: 4px;
+    --radius-md: 8px;
+    --radius-lg: 12px;
+    --transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+}
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: 'Inter', sans-serif;
+    background-color: var(--bg-main);
+    color: var(--text-main);
+    line-height: 1.5;
+    overflow-x: hidden;
+}
+
+button {
+    cursor: pointer;
+    font-family: inherit;
+    border: none;
+    background: none;
+    color: inherit;
+    transition: var(--transition);
+}
+
+input {
+    font-family: inherit;
+    outline: none;
+}
+
+::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+}
+
+::-webkit-scrollbar-track {
+    background: var(--bg-main);
+}
+
+::-webkit-scrollbar-thumb {
+    background: var(--bg-tertiary);
+    border-radius: var(--radius-sm);
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: var(--text-muted);
+}
+
+/* =========================================
+   NAVBAR
+   ========================================= */
+.navbar {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background-color: rgba(20, 20, 20, 0.85);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 1rem 4%;
+    height: 70px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.logo {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: var(--accent);
+    cursor: pointer;
+}
+
+.search-container {
+    flex: 0 1 400px;
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+.search-icon {
+    position: absolute;
+    left: 12px;
+    color: var(--text-muted);
+    font-size: 1.2rem;
+}
+
+#searchInput {
+    width: 100%;
+    padding: 0.6rem 1rem 0.6rem 2.5rem;
+    border-radius: 20px;
+    border: 1px solid var(--bg-tertiary);
+    background-color: rgba(0, 0, 0, 0.5);
+    color: var(--text-main);
+    font-size: 0.95rem;
+    transition: var(--transition);
+}
+
+#searchInput:focus {
+    border-color: var(--accent);
+    background-color: var(--bg-secondary);
+    box-shadow: 0 0 0 2px rgba(229, 9, 20, 0.2);
+}
+
+.nav-links {
+    display: flex;
+    gap: 1.5rem;
+}
+
+.nav-btn {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: 1rem;
+    font-weight: 500;
+    color: var(--text-main);
+}
+
+.nav-btn:hover,
+.nav-btn.active {
+    color: var(--accent);
+}
+
+.badge {
+    background-color: var(--accent);
+    color: white;
+    font-size: 0.75rem;
+    padding: 2px 6px;
+    border-radius: 10px;
+    font-weight: 700;
+}
+
+/* =========================================
+   LAYOUT & FILTERS
+   ========================================= */
+.app-container {
+    display: flex;
+    min-height: calc(100vh - 70px);
+}
+
+.filter-panel {
+    width: 280px;
+    background-color: var(--bg-secondary);
+    padding: 2rem 1.5rem;
+    border-right: 1px solid rgba(255, 255, 255, 0.05);
+    flex-shrink: 0;
+    position: sticky;
+    top: 70px;
+    height: calc(100vh - 70px);
+    overflow-y: auto;
+}
+
+.filter-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 2rem;
+}
+
+.filter-header h2 {
+    font-size: 1.2rem;
+    font-weight: 600;
+}
+
+.reset-btn {
+    color: var(--text-muted);
+    font-size: 0.85rem;
+    text-transform: uppercase;
+    font-weight: 600;
+}
+
+.reset-btn:hover {
+    color: var(--text-main);
+}
+
+.filter-group {
+    margin-bottom: 2rem;
+}
+
+.filter-group h3 {
+    font-size: 0.95rem;
+    color: var(--text-muted);
+    margin-bottom: 1rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.genre-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.genre-tag {
+    padding: 0.4rem 0.8rem;
+    border-radius: 20px;
+    border: 1px solid var(--bg-tertiary);
+    background: transparent;
+    font-size: 0.85rem;
+    color: var(--text-muted);
+}
+
+.genre-tag:hover {
+    border-color: var(--text-main);
+    color: var(--text-main);
+}
+
+.genre-tag.selected {
+    background-color: var(--accent);
+    border-color: var(--accent);
+    color: white;
+}
+
+.slider {
+    width: 100%;
+    accent-color: var(--accent);
+}
+
+.apply-btn {
+    width: 100%;
+    background-color: var(--accent);
+    color: white;
+    padding: 0.75rem;
+    border-radius: var(--radius-md);
+    font-weight: 600;
+    margin-top: 1rem;
+}
+
+.apply-btn:hover {
+    background-color: var(--accent-hover);
+}
+
+/* =========================================
+   CONTENT AREA & VIEW
+   ========================================= */
+.content-area {
+    flex: 1;
+    padding: 2rem 4%;
+    overflow-x: hidden;
+}
+
+.view {
+    display: none;
+    animation: fadeIn 0.4s ease;
+}
+
+.view.active {
+    display: block;
+}
+
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(10px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.section-container {
+    margin-bottom: 3.5rem;
+}
+
+.section-title {
+    font-size: 1.5rem;
+    font-weight: 600;
+    margin-bottom: 0.3rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.section-subtitle {
+    font-size: 0.9rem;
+    color: var(--text-muted);
+    margin-bottom: 1.5rem;
+}
+
+.movie-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 1.5rem;
+}
+
+.horizontal-scroll {
+    display: flex;
+    overflow-x: auto;
+    gap: 1rem;
+    padding-bottom: 1rem;
+    scroll-behavior: smooth;
+}
+
+.horizontal-scroll .movie-card {
+    flex: 0 0 160px;
+}
+
+/* Pagination */
+.pagination {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 1rem;
+    margin-top: 3rem;
+}
+
+/* Loaders */
+.loader {
+    border: 4px solid var(--bg-tertiary);
+    border-radius: 50%;
+    border-top: 4px solid var(--accent);
+    width: 40px;
+    height: 40px;
+    animation: spin 1s linear infinite;
+    margin: 2rem auto;
+}
+
+@keyframes spin {
+    0% {
+        transform: rotate(0deg);
+    }
+
+    100% {
+        transform: rotate(360deg);
+    }
+}
+
+/* =========================================
+   MOVIE CARD
+   ========================================= */
+.movie-card {
+    background-color: var(--bg-secondary);
+    border-radius: var(--radius-md);
+    overflow: hidden;
+    cursor: pointer;
+    transition: var(--transition);
+    box-shadow: var(--shadow-sm);
+    display: flex;
+    flex-direction: column;
+    position: relative;
+}
+
+.movie-card:hover {
+    transform: translateY(-8px) scale(1.02);
+    box-shadow: var(--shadow-lg);
+    z-index: 2;
+}
+
+.card-poster {
+    width: 100%;
+    aspect-ratio: 2/3;
+    position: relative;
+    overflow: hidden;
+    background-color: #333;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--text-muted);
+}
+
+.card-poster img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.5s ease;
+    color: transparent;
+    z-index: 1;
+}
+
+.movie-card:hover .card-poster img {
+    transform: scale(1.08);
+}
+
+.card-overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: linear-gradient(to top, rgba(0, 0, 0, 0.9) 0%, rgba(0, 0, 0, 0) 50%);
+    opacity: 0;
+    transition: var(--transition);
+    display: flex;
+    align-items: flex-end;
+    padding: 1rem;
+    z-index: 3;
+}
+
+.movie-card:hover .card-overlay {
+    opacity: 1;
+}
+
+.card-info {
+    padding: 1rem;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+}
+
+.card-title {
+    font-size: 1.05rem;
+    font-weight: 600;
+    margin-bottom: 0.3rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.card-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 0.85rem;
+    color: var(--text-muted);
+    margin-bottom: 0.5rem;
+}
+
+.rating {
+    display: flex;
+    align-items: center;
+    gap: 0.2rem;
+    color: var(--star-color);
+    font-weight: 600;
+}
+
+.card-genres {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    display: -webkit-box;
+    -webkit-line-clamp: 1;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.fav-btn-card {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    background: rgba(0, 0, 0, 0.6);
+    backdrop-filter: blur(4px);
+    border-radius: 50%;
+    width: 36px;
+    height: 36px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.2rem;
+    color: white;
+    z-index: 5;
+    transition: var(--transition);
+    opacity: 0;
+}
+
+.movie-card:hover .fav-btn-card {
+    opacity: 1;
+}
+
+.fav-btn-card:hover {
+    transform: scale(1.1);
+    background: var(--accent);
+}
+
+.fav-btn-card.active {
+    color: var(--accent);
+    opacity: 1;
+}
+
+.fav-btn-card.active:hover {
+    background: rgba(0, 0, 0, 0.6);
+}
+
+/* =========================================
+   MODAL / MOVIE DETAIL
+   ========================================= */
+.modal-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background-color: rgba(0, 0, 0, 0.85);
+    backdrop-filter: blur(5px);
+    z-index: 1000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.3s ease;
+}
+
+.modal-overlay.open {
+    opacity: 1;
+    pointer-events: auto;
+}
+
+.modal-content {
+    background-color: var(--bg-secondary);
+    border-radius: var(--radius-lg);
+    width: 100%;
+    max-width: 1000px;
+    max-height: 90vh;
+    overflow-y: auto;
+    position: relative;
+    box-shadow: var(--shadow-lg);
+    transform: scale(0.95);
+    transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+
+.modal-overlay.open .modal-content {
+    transform: scale(1);
+}
+
+.close-modal {
+    position: absolute;
+    top: 1.5rem;
+    righT: 1.5rem;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background-color: rgba(0, 0, 0, 0.5);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.5rem;
+    z-index: 10;
+}
+
+.close-modal:hover {
+    background-color: var(--text-main);
+    color: var(--bg-main);
+}
+
+.modal-hero {
+    display: flex;
+    flex-direction: column;
+}
+
+@media(min-width: 768px) {
+    .modal-hero {
+        flex-direction: row;
+    }
+}
+
+.modal-poster {
+    flex: 0 0 320px;
+    background-color: #111;
+}
+
+.modal-poster img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+.modal-info {
+    padding: 3rem;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+}
+
+.modal-title {
+    font-size: 2.5rem;
+    font-weight: 700;
+    margin-bottom: 0.5rem;
+    line-height: 1.1;
+}
+
+.modal-meta {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+    font-size: 1rem;
+    color: var(--text-muted);
+}
+
+.tag-list {
+    display: flex;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+}
+
+.tag-list span {
+    background-color: var(--bg-tertiary);
+    padding: 0.2rem 0.6rem;
+    border-radius: var(--radius-sm);
+    font-size: 0.8rem;
+    color: white;
+}
+
+.modal-desc {
+    font-size: 1.1rem;
+    line-height: 1.6;
+    color: #cccccc;
+    margin-bottom: 2rem;
+}
+
+.modal-actions {
+    display: flex;
+    gap: 1rem;
+    margin-top: auto;
+}
+
+.btn-primary,
+.btn-secondary {
+    padding: 0.8rem 1.5rem;
+    border-radius: var(--radius-sm);
+    font-size: 1rem;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+}
+
+.btn-primary {
+    background-color: var(--accent);
+    color: white;
+}
+
+.btn-primary:hover {
+    background-color: var(--accent-hover);
+}
+
+.btn-secondary {
+    background-color: rgba(255, 255, 255, 0.1);
+    color: white;
+}
+
+.btn-secondary:hover {
+    background-color: rgba(255, 255, 255, 0.2);
+}
+
+.modal-similar {
+    padding: 2rem 3rem 3rem 3rem;
+    border-top: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+/* =========================================
+   EMPTY STATES & UTILS
+   ========================================= */
+.empty-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 5rem 2rem;
+    color: var(--text-muted);
+    text-align: center;
+}
+
+.empty-icon {
+    font-size: 4rem;
+    margin-bottom: 1rem;
+    opacity: 0.5;
+}
+
+.hidden {
+    display: none !important;
+}
+
+@media(max-width: 900px) {
+    .app-container {
+        flex-direction: column;
+    }
+
+    .filter-panel {
+        width: 100%;
+        height: auto;
+        position: static;
+        border-right: none;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        padding: 1.5rem;
+    }
+
+    .modal-info {
+        padding: 1.5rem;
+    }
+
+    .modal-similar {
+        padding: 1.5rem;
+    }
+}
+
+@media(max-width: 600px) {
+    .search-container {
+        flex: 1;
+        margin: 0 1rem;
+    }
+
+    #searchInput {
+        width: 100%;
+    }
+
+    .nav-btn span {
+        display: none;
+    }
+
+    .nav-btn {
+        font-size: 1.2rem;
+    }
+}
+</style>
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+</head>
+
+<body>
+
+    <!-- Header / Navigation -->
+    <header class="navbar">
+        <div class="logo" onclick="app.goHome()">
+            <i class="ph-fill ph-play-circle"></i>
+            <span>StreamNet</span>
+        </div>
+
+        <div class="search-container">
+            <i class="ph ph-magnifying-glass search-icon"></i>
+            <input type="text" id="searchInput" placeholder="Film, yönetmen veya tür ara...">
+        </div>
+
+        <nav class="nav-links">
+            <button class="nav-btn" onclick="app.goHome()"><i class="ph ph-house"></i> Ana Sayfa</button>
+            <button class="nav-btn" onclick="app.toggleFavorites()" id="favNavBtn">
+                <i class="ph ph-heart"></i> Favoriler <span id="favCount" class="badge">0</span>
+            </button>
+        </nav>
+    </header>
+
+    <!-- Main Application Layout -->
+    <main class="app-container">
+
+        <!-- Filter Sidebar -->
+        <aside class="filter-panel" id="filterPanel">
+            <div class="filter-header">
+                <h2>Filtreler</h2>
+                <button class="reset-btn" onclick="app.resetFilters()">Sıfırla</button>
+            </div>
+
+            <div class="filter-group">
+                <h3>Türler</h3>
+                <div class="genre-list" id="genreList">
+                    <!-- Populated by TMDB JS -->
+                </div>
+            </div>
+
+            <div class="filter-group">
+                <h3>Minimum Puan: <span id="ratingVal">1.0</span></h3>
+                <input type="range" id="ratingSlider" min="1" max="10" step="1" value="1" class="slider">
+            </div>
+
+            <div class="filter-group">
+                <h3>Çıkış Yılı</h3>
+                <div class="range-inputs">
+                    <input type="number" id="targetYear" placeholder="Örn: 2024" min="1900" max="2025"
+                        style="width: 100%;">
+                </div>
+                <button class="apply-btn" onclick="app.applyFilters()">Filtrele</button>
+            </div>
+        </aside>
+
+        <!-- Content Area -->
+        <section class="content-area" id="contentArea">
+
+            <!-- Home Dashboard View -->
+            <div id="homeView" class="view active">
+
+                <div class="section-container" id="recommendedSection" style="display:none;">
+                    <h2 class="section-title"><i class="ph-fill ph-sparkle"></i> Sizin İçin Önerilenler</h2>
+                    <p class="section-subtitle">Beğendiğiniz filmlerden yola çıkarak seçildi</p>
+                    <div class="movie-grid" id="recommendedGrid"></div>
+                </div>
+
+                <div class="section-container">
+                    <h2 class="section-title">En Popüler Filmler</h2>
+                    <div class="movie-grid" id="popularGrid"></div>
+                </div>
+
+                <div class="section-container">
+                    <h2 class="section-title">Türkiye'de Vizyondakiler</h2>
+                    <div class="movie-grid" id="topRatedGrid"></div>
+                </div>
+
+            </div>
+
+            <!-- Filtered/Search Results View -->
+            <div id="resultsView" class="view">
+                <h2 class="section-title" id="resultsTitle">Arama Sonuçları</h2>
+                <div class="movie-grid" id="resultsGrid"></div>
+                <div class="loader hidden" id="resultsLoader"></div>
+                <div id="noResults" class="empty-state hidden">
+                    <i class="ph-duotone ph-film-slate empty-icon"></i>
+                    <p>Kriterlerinize uygun film bulunamadı.</p>
+                </div>
+                <!-- Pagination -->
+                <div id="paginationControls" class="pagination hidden">
+                    <button class="btn-secondary" onclick="app.prevPage()">Önceki</button>
+                    <span id="pageIndicator">Sayfa 1</span>
+                    <button class="btn-secondary" onclick="app.nextPage()">Sonraki</button>
+                </div>
+            </div>
+
+            <!-- Favorites View -->
+            <div id="favoritesView" class="view">
+                <h2 class="section-title"><i class="ph-fill ph-heart"></i> Favorileriniz</h2>
+                <div class="movie-grid" id="favoritesGrid"></div>
+                <div id="noFavorites" class="empty-state hidden">
+                    <i class="ph-duotone ph-heart-break empty-icon"></i>
+                    <p>Henüz favorilere eklediğiniz bir film yok.</p>
+                </div>
+            </div>
+
+        </section>
+    </main>
+
+    <!-- Movie Detail Modal Overlay -->
+    <div class="modal-overlay" id="movieModal">
+        <div class="modal-content">
+            <button class="close-modal" onclick="app.closeModal()"><i class="ph ph-x"></i></button>
+            <div class="loader hidden" id="modalLoader" style="margin: 5rem auto;"></div>
+            <div class="modal-body" id="modalBody">
+                <!-- Injected via JS -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+// ==========================================
+// CONFIG & STATE MANAGEMENT
+// ==========================================
+const TMDB_BASE_URL = 'https://api.themoviedb.org/3';
+const TMDB_IMAGE_BASE = 'https://image.tmdb.org/t/p/w500';
+const TMDB_IMAGE_LARGE = 'https://image.tmdb.org/t/p/original';
+const API_KEY = '3fd2be6f0c70a2a598f084ddfb75487c'; // Embedded public key for seamless desktop usage without sign-up
+
+const appState = {
+    genresCache: {}, // id: name
+    favorites: JSON.parse(localStorage.getItem('streamnet_favs_data')) || [],
+    filters: {
+        genres: new Set(),
+        minRating: 1,
+        targetYear: '',
+        query: ''
+    },
+    currentView: 'home',
+    currentPage: 1,
+    totalPages: 1
+};
+
+// ==========================================
+// DOM ELEMENTS
+// ==========================================
+const DOM = {
+    homeView: document.getElementById('homeView'),
+    resultsView: document.getElementById('resultsView'),
+    favoritesView: document.getElementById('favoritesView'),
+
+    popularGrid: document.getElementById('popularGrid'),
+    topRatedGrid: document.getElementById('topRatedGrid'), // Now TR localized playing
+    recommendedGrid: document.getElementById('recommendedGrid'),
+    resultsGrid: document.getElementById('resultsGrid'),
+    favoritesGrid: document.getElementById('favoritesGrid'),
+
+    searchInput: document.getElementById('searchInput'),
+    genreList: document.getElementById('genreList'),
+    ratingSlider: document.getElementById('ratingSlider'),
+    ratingVal: document.getElementById('ratingVal'),
+    targetYear: document.getElementById('targetYear'),
+
+    noResults: document.getElementById('noResults'),
+    noFavorites: document.getElementById('noFavorites'),
+    resultsTitle: document.getElementById('resultsTitle'),
+    resultsLoader: document.getElementById('resultsLoader'),
+    paginationControls: document.getElementById('paginationControls'),
+    pageIndicator: document.getElementById('pageIndicator'),
+
+    favCount: document.getElementById('favCount'),
+    favNavBtn: document.getElementById('favNavBtn'),
+
+    movieModal: document.getElementById('movieModal'),
+    modalBody: document.getElementById('modalBody'),
+    modalLoader: document.getElementById('modalLoader'),
+};
+
+// ==========================================
+// INITIALIZATION
+// ==========================================
+async function init() {
+    updateFavBadge();
+    setupEventListeners();
+    await fetchGenres();
+    renderHome();
+}
+
+// ==========================================
+// API FETCHERS
+// ==========================================
+async function fetchFromTMDB(endpoint, params = '') {
+    try {
+        const url = `${TMDB_BASE_URL}${endpoint}?api_key=${API_KEY}&language=tr-TR${params}`;
+        const response = await fetch(url);
+        if (!response.ok) throw new Error('API Request Failed');
+        const data = await response.json();
+        return data;
+    } catch (error) {
+        console.error("Fetch Error:", error);
+        return null;
+    }
+}
+
+async function fetchGenres() {
+    const data = await fetchFromTMDB('/genre/movie/list');
+    if (data && data.genres) {
+        data.genres.forEach(g => appState.genresCache[g.id] = g.name);
+
+        DOM.genreList.innerHTML = data.genres.map(genre =>
+            `<button class="genre-tag" data-genre-id="${genre.id}" onclick="app.toggleGenre(${genre.id})">${genre.name}</button>`
+        ).join('');
+    }
+}
+
+function mapMovieData(tmdbMovie) {
+    return {
+        id: tmdbMovie.id,
+        title: tmdbMovie.title || tmdbMovie.original_title,
+        year: tmdbMovie.release_date ? tmdbMovie.release_date.substring(0, 4) : 'N/A',
+        rating: tmdbMovie.vote_average || 0,
+        genres: (tmdbMovie.genre_ids || [])
+            .map(id => appState.genresCache[id])
+            .filter(Boolean),
+        description: tmdbMovie.overview || 'Bu film için henüz Türkçe özet bulunmuyor.',
+        poster: tmdbMovie.poster_path ? `${TMDB_IMAGE_BASE}${tmdbMovie.poster_path}` : 'https://images.unsplash.com/photo-1485002235941-86088d8b969e?w=500&auto=format&fit=crop&q=60'
+    };
+}
+
+// ==========================================
+// UI RENDERING & HOME
+// ==========================================
+function createMovieCard(movie) {
+    const isFav = appState.favorites.some(f => f.id === movie.id);
+    const favClass = isFav ? 'active' : '';
+    const favIcon = isFav ? 'ph-fill ph-heart' : 'ph ph-heart';
+
+    // Safety encode
+    const safeData = encodeURIComponent(JSON.stringify(movie).replace(/'/g, "&apos;"));
+
+    return `
+        <article class="movie-card" onclick="app.openModal(${movie.id})">
+            <button class="fav-btn-card ${favClass}" onclick="app.toggleFavorite('${safeData}', event)" title="Favorilere Ekle">
+                <i class="${favIcon}"></i>
+            </button>
+            <div class="card-poster">
+                <img src="${movie.poster}" alt="${movie.title}" loading="lazy" onerror="this.src='https://images.unsplash.com/photo-1485002235941-86088d8b969e?w=500&auto=format&fit=crop&q=60'">
+                <div class="card-overlay">
+                    <span class="card-genres">${movie.genres.slice(0, 2).join(', ')}</span>
+                </div>
+            </div>
+            <div class="card-info">
+                <h3 class="card-title" title="${movie.title}">${movie.title}</h3>
+                <div class="card-meta">
+                    <span class="year">${movie.year}</span>
+                    <span class="rating"><i class="ph-fill ph-star"></i> ${parseFloat(movie.rating).toFixed(1)}</span>
+                </div>
+            </div>
+        </article>
+    `;
+}
+
+function renderGrid(movies, containerId) {
+    const container = document.getElementById(containerId);
+    if (container) {
+        container.innerHTML = movies.map(createMovieCard).join('');
+    }
+}
+
+async function renderHome() {
+    // Top Popular (Global)
+    const popularData = await fetchFromTMDB('/movie/popular');
+    if (popularData && popularData.results) {
+        renderGrid(popularData.results.map(mapMovieData).slice(0, 12), 'popularGrid');
+    }
+
+    // Turkish Locally Playing / Popular TR Content
+    const trData = await fetchFromTMDB('/discover/movie', '&with_original_language=tr&sort_by=popularity.desc');
+    if (trData && trData.results) {
+        renderGrid(trData.results.map(mapMovieData).slice(0, 12), 'topRatedGrid');
+    }
+
+    // Recommended
+    if (appState.favorites.length > 0) {
+        const genreCounts = {};
+        appState.favorites.forEach(f => {
+            getGenreIdsFromNames(f.genres).forEach(id => {
+                genreCounts[id] = (genreCounts[id] || 0) + 1;
+            });
+        });
+
+        const topGenres = Object.entries(genreCounts)
+            .sort((a, b) => b[1] - a[1])
+            .map(e => e[0])
+            .slice(0, 2)
+            .join(',');
+
+        if (topGenres) {
+            const recData = await fetchFromTMDB('/discover/movie', `&with_genres=${topGenres}&sort_by=vote_average.desc&vote_count.gte=100`);
+            if (recData && recData.results) {
+                const recMovies = recData.results
+                    .map(mapMovieData)
+                    .filter(m => !appState.favorites.some(f => f.id === m.id))
+                    .slice(0, 6);
+
+                renderGrid(recMovies, 'recommendedGrid');
+                document.getElementById('recommendedSection').style.display = recMovies.length ? 'block' : 'none';
+            }
+        }
+    } else {
+        document.getElementById('recommendedSection').style.display = 'none';
+    }
+}
+
+function getGenreIdsFromNames(names) {
+    const reverseCache = Object.entries(appState.genresCache).reduce((acc, [id, name]) => {
+        acc[name] = id;
+        return acc;
+    }, {});
+    return names.map(n => reverseCache[n]).filter(Boolean);
+}
+
+// ==========================================
+// FILTERS & SEARCH
+// ==========================================
+function toggleGenre(genreId) {
+    if (appState.filters.genres.has(genreId)) {
+        appState.filters.genres.delete(genreId);
+    } else {
+        appState.filters.genres.add(genreId);
+    }
+
+    document.querySelectorAll('.genre-tag').forEach(btn => {
+        if (appState.filters.genres.has(parseInt(btn.dataset.genreId))) {
+            btn.classList.add('selected');
+        } else {
+            btn.classList.remove('selected');
+        }
+    });
+}
+
+function applyFilters() {
+    appState.filters.minRating = parseFloat(DOM.ratingSlider.value);
+    appState.filters.targetYear = DOM.targetYear.value;
+    appState.filters.query = '';
+    DOM.searchInput.value = '';
+
+    appState.currentPage = 1;
+    executeSearchAndFilter();
+}
+
+function resetFilters() {
+    appState.filters.genres.clear();
+    appState.filters.minRating = 1;
+    appState.filters.targetYear = '';
+
+    DOM.ratingSlider.value = 1;
+    DOM.ratingVal.textContent = '1.0';
+    DOM.targetYear.value = '';
+
+    document.querySelectorAll('.genre-tag').forEach(btn => btn.classList.remove('selected'));
+
+    if (appState.filters.query) {
+        appState.currentPage = 1;
+        executeSearchAndFilter();
+    } else {
+        goHome();
+    }
+}
+
+async function handleSearch(e) {
+    appState.filters.query = e.target.value.trim();
+    appState.currentPage = 1;
+    executeSearchAndFilter();
+}
+
+async function executeSearchAndFilter() {
+    const { query, genres, minRating, targetYear } = appState.filters;
+
+    if (!query && genres.size === 0 && minRating === 1 && !targetYear) {
+        if (appState.currentView !== 'home') goHome();
+        return;
+    }
+
+    switchView('results');
+    DOM.resultsGrid.innerHTML = '';
+    DOM.noResults.classList.add('hidden');
+    DOM.resultsLoader.classList.remove('hidden');
+    DOM.paginationControls.classList.add('hidden');
+
+    let endpoint = '';
+    let params = `&page=${appState.currentPage}`;
+
+    if (query) {
+        endpoint = '/search/movie';
+        params += `&query=${encodeURIComponent(query)}`;
+        DOM.resultsTitle.innerHTML = `"${query}" Sonuçları`;
+    } else {
+        endpoint = '/discover/movie';
+        params += `&sort_by=popularity.desc`;
+        if (genres.size > 0) params += `&with_genres=${Array.from(genres).join(',')}`;
+        if (minRating > 1) params += `&vote_average.gte=${minRating}&vote_count.gte=50`;
+        if (targetYear) params += `&primary_release_year=${targetYear}`;
+        DOM.resultsTitle.innerHTML = `Filtrelenen Filmler`;
+    }
+
+    const data = await fetchFromTMDB(endpoint, params);
+    DOM.resultsLoader.classList.add('hidden');
+
+    if (data && data.results && data.results.length > 0) {
+        renderGrid(data.results.map(mapMovieData), 'resultsGrid');
+
+        appState.totalPages = Math.min(data.total_pages, 500);
+        if (appState.totalPages > 1) {
+            DOM.paginationControls.classList.remove('hidden');
+            DOM.pageIndicator.textContent = `Sayfa ${appState.currentPage} / ${appState.totalPages}`;
+        }
+    } else {
+        DOM.noResults.classList.remove('hidden');
+    }
+}
+
+function nextPage() {
+    if (appState.currentPage < appState.totalPages) {
+        appState.currentPage++;
+        executeSearchAndFilter();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+}
+
+function prevPage() {
+    if (appState.currentPage > 1) {
+        appState.currentPage--;
+        executeSearchAndFilter();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+}
+
+// ==========================================
+// FAVORITES LOGIC
+// ==========================================
+function toggleFavorite(safeData, e) {
+    if (e) e.stopPropagation();
+    const movie = JSON.parse(decodeURIComponent(safeData));
+
+    const favIndex = appState.favorites.findIndex(f => f.id === movie.id);
+    if (favIndex > -1) {
+        appState.favorites.splice(favIndex, 1);
+    } else {
+        appState.favorites.push(movie);
+    }
+
+    localStorage.setItem('streamnet_favs_data', JSON.stringify(appState.favorites));
+    updateFavBadge();
+
+    if (appState.currentView === 'home') renderHome();
+    if (appState.currentView === 'results') {
+        document.querySelectorAll('.movie-card').forEach(card => {
+            const btn = card.querySelector('.fav-btn-card');
+            if (btn && btn.getAttribute('onclick').includes(movie.id)) {
+                btn.classList.toggle('active');
+                btn.innerHTML = btn.classList.contains('active') ? '<i class="ph-fill ph-heart"></i>' : '<i class="ph ph-heart"></i>';
+            }
+        });
+    }
+    if (appState.currentView === 'favorites') renderFavorites();
+
+    if (DOM.movieModal.classList.contains('open')) {
+        const favBtn = document.getElementById('modalFavBtn');
+        if (favBtn && document.getElementById('modalTitle').textContent === movie.title) {
+            const isFav = appState.favorites.some(f => f.id === movie.id);
+            favBtn.innerHTML = isFav ? '<i class="ph-fill ph-heart"></i> Favorilerden Kaldır' : '<i class="ph ph-heart"></i> Favorilere Ekle';
+            if (isFav) {
+                favBtn.classList.add('active', 'btn-secondary');
+                favBtn.classList.remove('btn-primary');
+            } else {
+                favBtn.classList.remove('active', 'btn-secondary');
+                favBtn.classList.add('btn-primary');
+            }
+        }
+    }
+}
+
+function updateFavBadge() {
+    DOM.favCount.textContent = appState.favorites.length;
+}
+
+function renderFavorites() {
+    renderGrid(appState.favorites, 'favoritesGrid');
+    DOM.noFavorites.classList.toggle('hidden', appState.favorites.length > 0);
+}
+
+// ==========================================
+// MODAL LOGIC
+// ==========================================
+async function openModal(id) {
+    DOM.modalBody.innerHTML = '';
+    DOM.modalLoader.classList.remove('hidden');
+    DOM.movieModal.classList.add('open');
+    document.body.style.overflow = 'hidden';
+
+    const tmdbMovie = await fetchFromTMDB(`/movie/${id}`, '&append_to_response=similar,videos');
+    DOM.modalLoader.classList.add('hidden');
+
+    if (!tmdbMovie) return closeModal();
+
+    const movie = mapMovieData(tmdbMovie);
+    movie.poster = tmdbMovie.poster_path ? `${TMDB_IMAGE_LARGE}${tmdbMovie.poster_path}` : movie.poster;
+
+    const isFav = appState.favorites.some(f => f.id === movie.id);
+    const safeData = encodeURIComponent(JSON.stringify(movie).replace(/'/g, "&apos;"));
+
+    let similarHTML = '';
+    if (tmdbMovie.similar && tmdbMovie.similar.results && tmdbMovie.similar.results.length > 0) {
+        const similarMovies = tmdbMovie.similar.results.slice(0, 10).map(mapMovieData);
+        similarHTML = `
+            <div class="modal-similar">
+                <h3>Benzer Filmler</h3>
+                <div class="horizontal-scroll">
+                    ${similarMovies.map(createMovieCard).join('')}
+                </div>
+            </div>
+        `;
+    }
+
+    const trailer = tmdbMovie.videos?.results?.find(v => v.site === 'YouTube' && v.type === 'Trailer');
+    const playBtnHTML = trailer
+        ? `<button class="btn-primary" onclick="window.open('https://youtube.com/watch?v=${trailer.key}', '_blank')"><i class="ph-fill ph-play-circle"></i> Fragmanı İzle</button>`
+        : '';
+
+    DOM.modalBody.innerHTML = `
+        <div class="modal-hero">
+            <div class="modal-poster">
+                <img src="${movie.poster}" alt="${movie.title}" onerror="this.src='https://images.unsplash.com/photo-1485002235941-86088d8b969e?w=500&auto=format&fit=crop&q=60'">
+            </div>
+            <div class="modal-info">
+                <h2 class="modal-title" id="modalTitle">${movie.title}</h2>
+                <div class="modal-meta">
+                    <span class="rating" style="font-size: 1.2rem;"><i class="ph-fill ph-star"></i> ${parseFloat(movie.rating).toFixed(1)}</span>
+                    <span>${movie.year}</span>
+                    <div class="tag-list">
+                        ${movie.genres.map(g => `<span>${g}</span>`).join('')}
+                    </div>
+                </div>
+                <p class="modal-desc">${movie.description}</p>
+                <div class="modal-actions">
+                    ${playBtnHTML}
+                    <button id="modalFavBtn" class="${isFav ? 'btn-secondary active' : 'btn-primary'}" onclick="app.toggleFavorite('${safeData}')">
+                        ${isFav ? '<i class="ph-fill ph-heart"></i> Favorilerden Kaldır' : '<i class="ph ph-heart"></i> Favorilere Ekle'}
+                    </button>
+                </div>
+            </div>
+        </div>
+        ${similarHTML}
+    `;
+}
+
+function closeModal() {
+    DOM.movieModal.classList.remove('open');
+    document.body.style.overflow = '';
+}
+
+// ==========================================
+// VIEWS
+// ==========================================
+function switchView(viewName) {
+    appState.currentView = viewName;
+    ['homeView', 'resultsView', 'favoritesView'].forEach(v => {
+        document.getElementById(v).classList.remove('active');
+    });
+    document.getElementById(`${viewName}View`).classList.add('active');
+    DOM.favNavBtn.classList.toggle('active', viewName === 'favorites');
+}
+
+function goHome() {
+    DOM.searchInput.value = '';
+    appState.filters.query = '';
+    resetFilters();
+    switchView('home');
+    renderHome();
+}
+
+function viewFavorites() {
+    switchView('favorites');
+    renderFavorites();
+}
+
+// ==========================================
+// EVENTS & BINDINGS
+// ==========================================
+function setupEventListeners() {
+    let debounceTimer;
+    DOM.searchInput.addEventListener('input', (e) => {
+        clearTimeout(debounceTimer);
+        debounceTimer = setTimeout(() => handleSearch(e), 600);
+    });
+
+    DOM.ratingSlider.addEventListener('input', (e) => {
+        DOM.ratingVal.textContent = parseFloat(e.target.value).toFixed(1);
+    });
+
+    DOM.movieModal.addEventListener('click', (e) => {
+        if (e.target === DOM.movieModal) closeModal();
+    });
+
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && DOM.movieModal.classList.contains('open')) closeModal();
+    });
+}
+
+// Global Exports
+window.app = {
+    toggleGenre,
+    applyFilters,
+    resetFilters,
+    toggleFavorite,
+    openModal,
+    closeModal,
+    goHome,
+    viewFavorites,
+    nextPage,
+    prevPage,
+    toggleFavorites: () => {
+        if (appState.currentView === 'favorites') goHome();
+        else viewFavorites();
+    }
+};
+
+document.addEventListener('DOMContentLoaded', init);
+
+</script>
+</body>
+
+</html>
